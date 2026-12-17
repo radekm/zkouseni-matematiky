@@ -11,6 +11,10 @@ cargo run --release
 Aplikace běží na Linuxu pod X11 a vykresluje přes OpenGL (glow).
 Logy se vypisují na standardní výstup ve formátu JSON.
 
+## Kartičky
+
+Formát souborů s kartičkami popisuje [docs/format-karticek.md](docs/format-karticek.md).
+
 ## Fonty
 
 Fonty jsou zabudované do programu a leží v adresáři `assets/fonts/`:
