@@ -1,0 +1,11 @@
+[package]
+name = "zkouseni-matematiky"
+version = "0.1.0"
+edition = "2024"
+license = "Zlib"
+publish = false
+
+[dependencies]
+eframe = { version = "=0.38.1", default-features = false, features = ["glow", "x11"] }
+tracing = "=0.1.44"
+tracing-subscriber = { version = "=0.3.23", features = ["json"] }
