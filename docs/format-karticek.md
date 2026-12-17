@@ -10,7 +10,12 @@ Kartičky jsou jednosměrné. Na líci je napsáno, co se zkouší (například
 ## Příklad
 
 ```typ
-#import "karticky.typ": karticka
+#import "karticky.typ": balicek, karticka
+
+#balicek(nazev: [Matematická analýza 1])[
+  Definice a věty podle skript J. Nováka, _Matematická analýza I_, 2. vydání.
+  Kapitoly 1–4.
+]
 
 // Zkratky platné pro všechny kartičky v souboru
 #let eps = sym.epsilon
@@ -35,15 +40,37 @@ Kartičky jsou jednosměrné. Na líci je napsáno, co se zkouší (například
 
 - Název souboru bez přípony `.typ` je id balíčku. Platí pro něj stejná pravidla
   jako pro id kartičky (viz níže).
-- Soubor začíná řádkem `#import "karticky.typ": karticka`. Soubor `karticky.typ`
+- Soubor začíná řádkem `#import "karticky.typ": balicek, karticka`. Soubor `karticky.typ`
   leží ve stejném adresáři jako balíčky. Díky němu jde balíček otevřít
   v editoru (například s Tinymistem), kontrolovat chyby a prohlížet náhled.
   Program má vlastní verzi `karticky.typ` zabudovanou a soubor z adresáře
   nepoužívá.
+- Za importem následuje popis balíčku (viz níže).
 - Před kartičkami mohou být definice pomocí `#let`. Platí pro všechny kartičky
   v souboru.
 - Pořadí kartiček v souboru určuje pořadí, ve kterém se nové kartičky zavádějí
   do učení. Definice by proto měly předcházet větám, které je používají.
+
+## Popis balíčku
+
+Popis balíčku je volání funkce `balicek` s jedním pojmenovaným a jedním
+nepovinným pozičním argumentem:
+
+```typ
+#balicek(nazev: [...])[popis]
+```
+
+V souboru musí být právě jednou, před první kartičkou.
+
+### `nazev`
+
+Povinný název balíčku jako Typst obsah, například „Matematická analýza 1“.
+Program ho zobrazuje v seznamu balíčků.
+
+### Popis
+
+Nepovinný poziční argument. Volný Typst obsah, například z jaké učebnice
+kartičky pocházejí, kdo je autorem nebo které kapitoly pokrývají.
 
 ## Kartička
 
@@ -95,6 +122,7 @@ nastavovat `page` ani písmo pomocí `#set`.
 Program při načítání balíčku ohlásí chybu, když:
 
 - se balíček nepodaří přeložit,
+- `balicek` v souboru chybí, je tam vícekrát nebo není před první kartičkou,
 - `id` není jedinečné nebo obsahuje jiné znaky než povolené,
 - `druh` není jednou z povolených hodnot.
 
