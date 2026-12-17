@@ -124,7 +124,9 @@ Program při načítání balíčku ohlásí chybu, když:
 - se balíček nepodaří přeložit,
 - `balicek` v souboru chybí, je tam vícekrát nebo není před první kartičkou,
 - `id` není jedinečné nebo obsahuje jiné znaky než povolené,
-- `druh` není jednou z povolených hodnot.
+- `druh` není jednou z povolených hodnot,
+- počet stran přeloženého balíčku neodpovídá počtu kartiček (například když
+  balíček obsahuje vlastní `#pagebreak`).
 
 Historie učení se ukládá zvlášť, mimo soubory s kartičkami. Její formát bude
 popsán samostatně.
