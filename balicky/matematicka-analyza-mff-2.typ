@@ -530,6 +530,20 @@
       (B_j^i x + C_j^i) / (x^2 + alpha_i x + beta_i)^j. $
 ]
 
+#karticka(id: "racionalni-funkce-dvou-promennych", druh: "definice")[
+  Definice racionální funkce dvou proměnných a její sudosti a lichosti
+][
+  Polynom dvou proměnných je funkce $[x, y] |-> sum_(i,j=0)^n a_(i j) x^i y^j$,
+  kde $n in NN union {0}$ a $a_(i j) in RR$. Racionální funkce dvou proměnných
+  je podíl polynomů dvou proměnných, kde jmenovatel není identicky nulový.
+
+  Racionální funkce $R$ je sudá v první souřadnici, jestliže pro každé
+  $(x, y) in D(R)$ je $(-x, y) in D(R)$ a $R(-x, y) = R(x, y)$; analogicky
+  lichost v první a sudost a lichost ve druhé souřadnici. $R$ je sudá, jestliže
+  pro každé $(x, y) in D(R)$ je $(-x, -y) in D(R)$ a $R(-x, -y) = R(x, y)$;
+  analogicky lichost.
+]
+
 #karticka(id: "substituce-sin-cos", druh: "tvrzeni")[
   Substituce pro integrály $integral R(sin t, cos t) dif t$
 ][
@@ -1210,7 +1224,8 @@
   - existuje $lambda > 0$ s $f(A inter (B(a, lambda) without {a})) subset B$,
   - $lim_(x -> a, x in A) f(x) = b$ a $lim_(y -> b, y in B) g(y) = c$.
 
-  Platí-li (P) $f(x) != b$ pro $x in B(a, eta) inter A$, $x != a$, nebo
+  Platí-li (P) existuje $eta > 0$ s $f(x) != b$ pro $x in B(a, eta) inter A$,
+  $x != a$, nebo
   (S) $g$ je spojité v $b$ vzhledem k $B$, pak
   $lim_(x -> a, x in A) (g compose f)(x) = c$.
 ]
@@ -1463,6 +1478,15 @@
   Spojitý obraz kompaktu (Věta 10.10)
 ][
   Je-li $(P, rho)$ kompaktní a $f: P -> Q$ spojité, je $f(P)$ kompaktní v $Q$.
+]
+
+#karticka(id: "maximum-minimum-funkce", druh: "definice")[
+  Definice maxima a minima funkce na množině
+][
+  Nechť $P$ je množina a $f: P -> RR$. Funkce $f$ nabývá svého maxima na $P$,
+  jestliže existuje $x in P$ s $f(x) >= f(y)$ pro každé $y in P$; nabývá
+  svého minima na $P$, jestliže existuje $x in P$ s $f(x) <= f(y)$ pro každé
+  $y in P$. Bod $x$ je bod maxima, resp. bod minima.
 ]
 
 #karticka(id: "extremy-na-kompaktu", druh: "veta")[
