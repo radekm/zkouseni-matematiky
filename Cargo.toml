@@ -7,6 +7,9 @@ publish = false
 
 [dependencies]
 eframe = { version = "=0.38.1", default-features = false, features = ["glow", "x11"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.154"
+time = { version = "=0.3.55", default-features = false, features = ["std", "macros", "formatting", "parsing", "serde", "wasm-bindgen"] }
 tracing = "=0.1.44"
 tracing-subscriber = { version = "=0.3.23", features = ["json"] }
 typst = "=0.15.1"

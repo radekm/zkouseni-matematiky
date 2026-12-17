@@ -18,12 +18,17 @@ adresáři, proto ho spouštějte z kořene repozitáře. Na úvodní obrazovce 
 balíčků, balíčky s chybou jsou v seznamu červeně i s popisem chyby. Po výběru
 balíčku se zobrazí jeho popis a povolí se tlačítko „Zkoušet“.
 
-Při zkoušení program ukazuje kartičky v pořadí ze souboru. Nejdřív ukáže líc,
-po stisknutí „Ukázat odpověď“ i rub a uživatel odpověď ohodnotí tlačítkem
-„Znovu“, „Těžké“ nebo „Dobré“. Kartička ohodnocená „Znovu“ se zařadí na konec
-a během téhož zkoušení přijde na řadu znovu. Zkoušení skončí, až nezbývá žádná
-kartička, nebo po stisknutí „Ukončit zkoušení“. Na konci se zobrazí počty
-kartiček podle prvního hodnocení. Historie učení se zatím neukládá.
+Opakování kartiček plánuje algoritmus FSRS-6. Zkoušení obsahuje kartičky, které
+jsou na řadě, a za nimi několik nových kartiček. U každé kartičky program nejdřív
+ukáže líc, po stisknutí „Ukázat odpověď“ i rub a uživatel odpověď ohodnotí
+tlačítkem „Znovu“, „Těžké“ nebo „Dobré“. Kartička ohodnocená „Znovu“ se zařadí na
+konec a během téhož zkoušení přijde na řadu znovu. Zkoušení skončí, až nezbývá
+žádná kartička, nebo po stisknutí „Ukončit zkoušení“. Na konci se zobrazí počty
+kartiček podle prvního hodnocení.
+
+Stav kartiček se ukládá po každém hodnocení do adresáře `vysledky` v aktuálním
+pracovním adresáři. Formát souborů a pravidla plánování popisuje
+[docs/format-vysledku.md](docs/format-vysledku.md).
 
 ## Kartičky
 
