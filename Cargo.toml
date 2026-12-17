@@ -10,4 +10,5 @@ eframe = { version = "=0.38.1", default-features = false, features = ["glow", "x
 tracing = "=0.1.44"
 tracing-subscriber = { version = "=0.3.23", features = ["json"] }
 typst = "=0.15.1"
+typst-layout = "=0.15.1"
 typst-render = "=0.15.1"

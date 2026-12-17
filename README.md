@@ -11,6 +11,17 @@ cargo run --release
 Aplikace běží na Linuxu pod X11 a vykresluje přes OpenGL (glow).
 Logy se vypisují na standardní výstup ve formátu JSON.
 
+## Použití
+
+Program při spuštění načte balíčky z adresáře `balicky` v aktuálním pracovním
+adresáři, proto ho spouštějte z kořene repozitáře. Na úvodní obrazovce je seznam
+balíčků, balíčky s chybou jsou v seznamu červeně i s popisem chyby. Po výběru
+balíčku se zobrazí jeho popis a povolí se tlačítko „Zkoušet“.
+
+Při zkoušení program ukazuje kartičky v pořadí ze souboru. Nejdřív ukáže líc,
+po stisknutí „Ukázat odpověď“ i rub a uživatel sám ohodnotí, zda odpověď věděl.
+Na konci se zobrazí, kolik kartiček věděl. Historie učení se zatím neukládá.
+
 ## Kartičky
 
 Formát souborů s kartičkami popisuje [docs/format-karticek.md](docs/format-karticek.md).
