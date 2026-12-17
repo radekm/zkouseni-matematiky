@@ -63,7 +63,6 @@ impl typst::World for TypstWorld {
 
 struct Card {
     id: String,
-    kind: String,
 }
 
 // Úspěšně načtený balíček. Strana 0 přeloženého dokumentu je popis balíčku,
@@ -81,11 +80,26 @@ struct Deck {
     loaded: Result<LoadedDeck, String>,
 }
 
+// Počty kartiček podle prvního hodnocení během zkoušení.
+#[derive(Clone, Copy, Debug)]
+struct Results {
+    again: usize,
+    hard: usize,
+    good: usize,
+}
+
 enum Screen {
     Selection,
-    Exam { card: usize, answer_shown: bool, known: usize },
-    // Počet kartiček, které uživatel věděl, a počet zodpovězených kartiček.
-    Summary { known: usize, answered: usize },
+    Exam {
+        // Indexy kartiček, které se ještě budou zkoušet. První je právě zkoušená kartička,
+        // kartička ohodnocená „Znovu“ se zařadí na konec.
+        queue: std::collections::VecDeque<usize>,
+        answer_shown: bool,
+        // Zda už byla kartička ohodnocena, do výsledků se počítá jen první hodnocení.
+        rated: Vec<bool>,
+        results: Results,
+    },
+    Summary { results: Results },
 }
 
 struct App {
@@ -144,7 +158,7 @@ impl eframe::App for App {
         let mut next_screen = None;
 
         eframe::egui::CentralPanel::default().show(ui, |ui| {
-            match self.screen {
+            match &mut self.screen {
                 Screen::Selection => {
                     eframe::egui::ScrollArea::vertical().show(ui, |ui| {
                         ui.heading("Zkoušení matematiky");
@@ -178,7 +192,13 @@ impl eframe::App for App {
                             self.decks[index].loaded.as_ref().is_ok_and(|loaded| !loaded.cards.is_empty())
                         });
                         if ui.add_enabled(can_start, eframe::egui::Button::new("Zkoušet")).clicked() {
-                            next_screen = Some(Screen::Exam { card: 0, answer_shown: false, known: 0 });
+                            let card_count = self.decks[self.selected.expect("Absurd")].loaded.as_ref().expect("Absurd").cards.len();
+                            next_screen = Some(Screen::Exam {
+                                queue: (0..card_count).collect(),
+                                answer_shown: false,
+                                rated: vec![false; card_count],
+                                results: Results { again: 0, hard: 0, good: 0 },
+                            });
                         }
                         if let Some(index) = self.selected {
                             let loaded = self.decks[index].loaded.as_ref().expect("Absurd");
@@ -188,63 +208,84 @@ impl eframe::App for App {
                         }
                     });
                 }
-                Screen::Exam { card, answer_shown, known } => {
+                Screen::Exam { queue, answer_shown, rated, results } => {
                     let index = self.selected.expect("Absurd");
                     let loaded = self.decks[index].loaded.as_ref().expect("Absurd");
+                    let card = *queue.front().expect("Absurd");
                     let current = &loaded.cards[card];
                     ui.heading(&loaded.name);
                     ui.horizontal(|ui| {
-                        ui.label(format!(
-                            "Kartička {} z {} ({}, {})",
-                            card + 1,
-                            loaded.cards.len(),
-                            current.kind,
-                            current.id
-                        ));
+                        ui.label(format!("Zbývá kartiček: {}", queue.len()));
                         if ui.button("Ukončit zkoušení").clicked() {
-                            next_screen = Some(Screen::Summary { known, answered: card });
+                            next_screen = Some(Screen::Summary { results: *results });
                         }
                     });
                     ui.separator();
                     eframe::egui::ScrollArea::vertical().show(ui, |ui| {
                         ui.image(page_texture(&ctx, &mut self.textures, index, &loaded.document, 1 + 2 * card));
                         ui.add_space(8.0);
-                        if answer_shown {
+                        if *answer_shown {
                             ui.separator();
                             ui.add_space(8.0);
                             ui.image(page_texture(&ctx, &mut self.textures, index, &loaded.document, 2 + 2 * card));
                             ui.add_space(8.0);
                             ui.horizontal(|ui| {
-                                let mut knew = None;
-                                if ui.button("Věděl jsem").clicked() {
-                                    knew = Some(true);
+                                let mut rating = None;
+                                for (name, text, fill) in [
+                                    ("again", "Znovu", eframe::egui::Color32::from_rgb(220, 60, 60)),
+                                    ("hard", "Těžké", eframe::egui::Color32::from_rgb(210, 150, 0)),
+                                    ("good", "Dobré", eframe::egui::Color32::from_rgb(60, 160, 70)),
+                                ] {
+                                    let button = eframe::egui::Button::new(eframe::egui::RichText::new(text).color(eframe::egui::Color32::WHITE))
+                                        .fill(fill)
+                                        .min_size(eframe::egui::vec2(100.0, 32.0));
+                                    if ui.add(button).clicked() {
+                                        rating = Some(name);
+                                    }
                                 }
-                                if ui.button("Nevěděl jsem").clicked() {
-                                    knew = Some(false);
-                                }
-                                if let Some(knew) = knew {
-                                    tracing::info!(deck = %self.decks[index].id, card = %current.id, knew, "Card answered");
-                                    let known = known + knew as usize;
-                                    next_screen = Some(if card + 1 < loaded.cards.len() {
-                                        Screen::Exam { card: card + 1, answer_shown: false, known }
-                                    } else {
-                                        Screen::Summary { known, answered: card + 1 }
-                                    });
+                                if let Some(rating) = rating {
+                                    tracing::info!(deck = %self.decks[index].id, card = %current.id, rating, "Card rated");
+                                    if !rated[card] {
+                                        rated[card] = true;
+                                        match rating {
+                                            "again" => results.again += 1,
+                                            "hard" => results.hard += 1,
+                                            "good" => results.good += 1,
+                                            _ => panic!("Absurd"),
+                                        }
+                                    }
+                                    queue.pop_front();
+                                    if rating == "again" {
+                                        queue.push_back(card);
+                                    }
+                                    *answer_shown = false;
+                                    // Vykreslené strany ohodnocené kartičky už nejsou potřeba.
+                                    self.textures.retain(|(_, page), _| *page == 0);
+                                    if queue.is_empty() {
+                                        next_screen = Some(Screen::Summary { results: *results });
+                                    }
                                 }
                             });
                         } else if ui.button("Ukázat odpověď").clicked() {
-                            next_screen = Some(Screen::Exam { card, answer_shown: true, known });
+                            *answer_shown = true;
                         }
                     });
                 }
-                Screen::Summary { known, answered } => {
+                Screen::Summary { results } => {
                     let index = self.selected.expect("Absurd");
                     let loaded = self.decks[index].loaded.as_ref().expect("Absurd");
                     ui.heading(&loaded.name);
                     ui.add_space(8.0);
                     ui.label(format!(
-                        "Zkoušení skončilo. Zodpovězeno {answered} z {} kartiček, z toho správně {known}.",
+                        "Zkoušení skončilo. Zodpovězeno {} z {} kartiček.",
+                        results.again + results.hard + results.good,
                         loaded.cards.len()
+                    ));
+                    ui.label(format!(
+                        "První hodnocení: znovu {}, těžké {}, dobré {}.",
+                        results.again,
+                        results.hard,
+                        results.good
                     ));
                     ui.add_space(8.0);
                     if ui.button("Zpět na výběr balíčků").clicked() {
@@ -402,14 +443,17 @@ fn main() {
                             if cards.iter().any(|card| card.id == card_id) {
                                 return Err(format!("Id kartičky „{card_id}“ není jedinečné."));
                             }
-                            let kind = match fields.get("druh").expect("Absurd") {
-                                typst::foundations::Value::Str(kind) if CARD_KINDS.contains(&kind.as_str()) => kind.to_string(),
-                                _ => return Err(format!(
+                            let valid_kind = match fields.get("druh").expect("Absurd") {
+                                typst::foundations::Value::Str(kind) => CARD_KINDS.contains(&kind.as_str()),
+                                _ => false,
+                            };
+                            if !valid_kind {
+                                return Err(format!(
                                     "Kartička „{card_id}“ nemá platný druh. Povolené druhy jsou: {}.",
                                     CARD_KINDS.join(", ")
-                                )),
-                            };
-                            cards.push(Card { id: card_id, kind });
+                                ));
+                            }
+                            cards.push(Card { id: card_id });
                         }
                     }
                     let Some(name) = name else {

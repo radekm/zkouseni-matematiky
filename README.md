@@ -19,8 +19,11 @@ balíčků, balíčky s chybou jsou v seznamu červeně i s popisem chyby. Po v�
 balíčku se zobrazí jeho popis a povolí se tlačítko „Zkoušet“.
 
 Při zkoušení program ukazuje kartičky v pořadí ze souboru. Nejdřív ukáže líc,
-po stisknutí „Ukázat odpověď“ i rub a uživatel sám ohodnotí, zda odpověď věděl.
-Na konci se zobrazí, kolik kartiček věděl. Historie učení se zatím neukládá.
+po stisknutí „Ukázat odpověď“ i rub a uživatel odpověď ohodnotí tlačítkem
+„Znovu“, „Těžké“ nebo „Dobré“. Kartička ohodnocená „Znovu“ se zařadí na konec
+a během téhož zkoušení přijde na řadu znovu. Zkoušení skončí, až nezbývá žádná
+kartička, nebo po stisknutí „Ukončit zkoušení“. Na konci se zobrazí počty
+kartiček podle prvního hodnocení. Historie učení se zatím neukládá.
 
 ## Kartičky
 
