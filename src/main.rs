@@ -12,6 +12,21 @@ const DECKS_DIR: &str = "balicky";
 
 const CARD_KINDS: [&str; 5] = ["definice", "veta", "lemma", "tvrzeni", "dusledek"];
 
+// Adresář s výsledky učení, relativně k aktuálnímu pracovnímu adresáři.
+const RESULTS_DIR: &str = "vysledky";
+
+// Výchozí parametry FSRS-6 (w0 až w20).
+const FSRS_PARAMETERS: [f64; 21] = [
+    0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796,
+    1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542,
+];
+
+// Cílová pravděpodobnost vybavení kartičky v den, kdy je na řadě.
+const DESIRED_RETENTION: f64 = 0.9;
+
+// Nejvyšší počet nových kartiček v jednom zkoušení.
+const MAX_NEW_CARDS: usize = 5;
+
 // Prostředí pro překlad jednoho balíčku. Hlavní soubor jen nastaví vzhled a vloží balíček,
 // soubor karticky.typ je zabudovaný. K jiným souborům nemá Typst přístup.
 struct TypstWorld {
@@ -65,12 +80,31 @@ struct Card {
     id: String,
 }
 
+// Stav kartičky podle FSRS-6 po posledním opakování. Nová kartička stav nemá.
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+struct CardState {
+    // Obtížnost od 1 do 10.
+    difficulty: f64,
+    // Stabilita ve dnech, tedy za jak dlouho klesne pravděpodobnost vybavení na 90 %.
+    stability: f64,
+    #[serde(with = "time::serde::rfc3339")]
+    last_review: time::OffsetDateTime,
+}
+
+// Obsah souboru s výsledky balíčku. Stavy podle id kartiček, zůstávají v něm i stavy kartiček,
+// které už v balíčku nejsou, aby se neztratily například při dočasném zakomentování kartičky.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+struct DeckResults {
+    cards: std::collections::BTreeMap<String, CardState>,
+}
+
 // Úspěšně načtený balíček. Strana 0 přeloženého dokumentu je popis balíčku,
 // kartička s indexem i má líc na straně 1 + 2 * i a rub na straně 2 + 2 * i.
 struct LoadedDeck {
     name: String,
     cards: Vec<Card>,
     document: typst_layout::PagedDocument,
+    results: DeckResults,
 }
 
 struct Deck {
@@ -98,8 +132,10 @@ enum Screen {
         // Zda už byla kartička ohodnocena, do výsledků se počítá jen první hodnocení.
         rated: Vec<bool>,
         results: Results,
+        // Počet kartiček na začátku zkoušení.
+        card_count: usize,
     },
-    Summary { results: Results },
+    Summary { results: Results, card_count: usize },
 }
 
 struct App {
@@ -112,6 +148,36 @@ struct App {
     // Vykreslené strany podle indexu balíčku a strany spolu s měřítkem (pixely na bod),
     // pro které byly vykresleny. Při změně měřítka se strana vykreslí znovu, aby byla ostrá.
     textures: std::collections::HashMap<(usize, usize), (f32, eframe::egui::TextureHandle)>,
+}
+
+// Vrátí indexy kartiček pro zkoušení v den today (juliánské číslo dne v UTC): nejdřív splatné
+// kartičky podle dne, kdy byly na řadě (nejstarší první), a pak nové kartičky v pořadí ze souboru.
+// Nových je nejvýše MAX_NEW_CARDS minus počet splatných kartiček se stabilitou pod 1 den.
+fn plan_exam(loaded: &LoadedDeck, today: i32) -> (Vec<usize>, Vec<usize>) {
+    let decay = -FSRS_PARAMETERS[20];
+    let factor = 0.9f64.powf(1.0 / decay) - 1.0;
+    let mut due = Vec::new();
+    let mut new = Vec::new();
+    let mut very_hard = 0;
+    for (index, card) in loaded.cards.iter().enumerate() {
+        match loaded.results.cards.get(&card.id) {
+            None => new.push(index),
+            Some(state) => {
+                // Interval ve dnech, po kterém klesne pravděpodobnost vybavení na DESIRED_RETENTION.
+                let interval = (state.stability / factor * (DESIRED_RETENTION.powf(1.0 / decay) - 1.0)).round().clamp(1.0, 36500.0) as i32;
+                let due_day = state.last_review.to_offset(time::UtcOffset::UTC).date().to_julian_day() + interval;
+                if due_day <= today {
+                    due.push((due_day, index));
+                    if state.stability < 1.0 {
+                        very_hard += 1;
+                    }
+                }
+            }
+        }
+    }
+    due.sort();
+    new.truncate(MAX_NEW_CARDS.saturating_sub(very_hard));
+    (due.into_iter().map(|(_, index)| index).collect(), new)
 }
 
 // Vrátí texturu se stranou přeloženého balíčku, kterou podle potřeby vykreslí.
@@ -156,6 +222,8 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let mut next_screen = None;
+        // Dny pro plánování začínají o půlnoci UTC.
+        let today = time::OffsetDateTime::now_utc().date().to_julian_day();
 
         eframe::egui::CentralPanel::default().show(ui, |ui| {
             match &mut self.screen {
@@ -173,7 +241,14 @@ impl eframe::App for App {
                             for (index, deck) in self.decks.iter().enumerate() {
                                 match &deck.loaded {
                                     Ok(loaded) => {
-                                        let text = format!("{} (počet kartiček: {})", loaded.name, loaded.cards.len());
+                                        let (due, new) = plan_exam(loaded, today);
+                                        let text = format!(
+                                            "{} (počet kartiček: {}, k opakování: {}, nových: {})",
+                                            loaded.name,
+                                            loaded.cards.len(),
+                                            due.len(),
+                                            new.len()
+                                        );
                                         if ui.selectable_label(self.selected == Some(index), text).clicked() {
                                             self.selected = Some(index);
                                         }
@@ -188,18 +263,27 @@ impl eframe::App for App {
                             }
                         }
                         ui.add_space(8.0);
-                        let can_start = self.selected.is_some_and(|index| {
-                            self.decks[index].loaded.as_ref().is_ok_and(|loaded| !loaded.cards.is_empty())
+                        let queue: Option<std::collections::VecDeque<usize>> = self.selected.map(|index| {
+                            let (due, new) = plan_exam(self.decks[index].loaded.as_ref().expect("Absurd"), today);
+                            due.into_iter().chain(new).collect()
                         });
-                        if ui.add_enabled(can_start, eframe::egui::Button::new("Zkoušet")).clicked() {
-                            let card_count = self.decks[self.selected.expect("Absurd")].loaded.as_ref().expect("Absurd").cards.len();
-                            next_screen = Some(Screen::Exam {
-                                queue: (0..card_count).collect(),
-                                answer_shown: false,
-                                rated: vec![false; card_count],
-                                results: Results { again: 0, hard: 0, good: 0 },
-                            });
-                        }
+                        let can_start = queue.as_ref().is_some_and(|queue| !queue.is_empty());
+                        ui.horizontal(|ui| {
+                            if ui.add_enabled(can_start, eframe::egui::Button::new("Zkoušet")).clicked() {
+                                let queue = queue.as_ref().expect("Absurd").clone();
+                                let deck_card_count = self.decks[self.selected.expect("Absurd")].loaded.as_ref().expect("Absurd").cards.len();
+                                next_screen = Some(Screen::Exam {
+                                    card_count: queue.len(),
+                                    queue,
+                                    answer_shown: false,
+                                    rated: vec![false; deck_card_count],
+                                    results: Results { again: 0, hard: 0, good: 0 },
+                                });
+                            }
+                            if queue.as_ref().is_some_and(|queue| queue.is_empty()) {
+                                ui.label("Dnes v tomto balíčku není nic k opakování.");
+                            }
+                        });
                         if let Some(index) = self.selected {
                             let loaded = self.decks[index].loaded.as_ref().expect("Absurd");
                             ui.add_space(8.0);
@@ -208,19 +292,19 @@ impl eframe::App for App {
                         }
                     });
                 }
-                Screen::Exam { queue, answer_shown, rated, results } => {
+                Screen::Exam { queue, answer_shown, rated, results, card_count } => {
                     let index = self.selected.expect("Absurd");
                     let loaded = self.decks[index].loaded.as_ref().expect("Absurd");
                     let card = *queue.front().expect("Absurd");
-                    let current = &loaded.cards[card];
                     ui.heading(&loaded.name);
                     ui.horizontal(|ui| {
                         ui.label(format!("Zbývá kartiček: {}", queue.len()));
                         if ui.button("Ukončit zkoušení").clicked() {
-                            next_screen = Some(Screen::Summary { results: *results });
+                            next_screen = Some(Screen::Summary { results: *results, card_count: *card_count });
                         }
                     });
                     ui.separator();
+                    let mut rating = None;
                     eframe::egui::ScrollArea::vertical().show(ui, |ui| {
                         ui.image(page_texture(&ctx, &mut self.textures, index, &loaded.document, 1 + 2 * card));
                         ui.add_space(8.0);
@@ -230,7 +314,6 @@ impl eframe::App for App {
                             ui.image(page_texture(&ctx, &mut self.textures, index, &loaded.document, 2 + 2 * card));
                             ui.add_space(8.0);
                             ui.horizontal(|ui| {
-                                let mut rating = None;
                                 for (name, text, fill) in [
                                     ("again", "Znovu", eframe::egui::Color32::from_rgb(220, 60, 60)),
                                     ("hard", "Těžké", eframe::egui::Color32::from_rgb(210, 150, 0)),
@@ -243,35 +326,116 @@ impl eframe::App for App {
                                         rating = Some(name);
                                     }
                                 }
-                                if let Some(rating) = rating {
-                                    tracing::info!(deck = %self.decks[index].id, card = %current.id, rating, "Card rated");
-                                    if !rated[card] {
-                                        rated[card] = true;
-                                        match rating {
-                                            "again" => results.again += 1,
-                                            "hard" => results.hard += 1,
-                                            "good" => results.good += 1,
-                                            _ => panic!("Absurd"),
-                                        }
-                                    }
-                                    queue.pop_front();
-                                    if rating == "again" {
-                                        queue.push_back(card);
-                                    }
-                                    *answer_shown = false;
-                                    // Vykreslené strany ohodnocené kartičky už nejsou potřeba.
-                                    self.textures.retain(|(_, page), _| *page == 0);
-                                    if queue.is_empty() {
-                                        next_screen = Some(Screen::Summary { results: *results });
-                                    }
-                                }
                             });
                         } else if ui.button("Ukázat odpověď").clicked() {
                             *answer_shown = true;
                         }
                     });
+
+                    if let Some(rating) = rating {
+                        let deck = &mut self.decks[index];
+                        let deck_id = &deck.id;
+                        let loaded = deck.loaded.as_mut().expect("Absurd");
+                        let card_id = &loaded.cards[card].id;
+
+                        // Nový stav kartičky podle FSRS-6.
+                        let now = time::OffsetDateTime::now_utc().replace_nanosecond(0).expect("Absurd");
+                        let grade = match rating {
+                            "again" => 1.0,
+                            "hard" => 2.0,
+                            "good" => 3.0,
+                            _ => panic!("Absurd"),
+                        };
+                        let w = &FSRS_PARAMETERS;
+                        // Počáteční obtížnost pro hodnocení od 1 do 4, zatím bez omezení na rozsah 1 až 10.
+                        let initial_difficulty = |grade: f64| w[4] - (w[5] * (grade - 1.0)).exp() + 1.0;
+                        let state = match loaded.results.cards.get(card_id) {
+                            None => CardState {
+                                difficulty: initial_difficulty(grade).clamp(1.0, 10.0),
+                                stability: w[grade as usize - 1],
+                                last_review: now,
+                            },
+                            Some(state) => {
+                                let elapsed_days = (now.date().to_julian_day() - state.last_review.to_offset(time::UtcOffset::UTC).date().to_julian_day()).max(0) as f64;
+                                // Obtížnost se mění tím méně, čím blíž je k 10, a navíc se stahuje
+                                // k počáteční obtížnosti pro hodnocení 4.
+                                let damped = state.difficulty - w[6] * (grade - 3.0) * (10.0 - state.difficulty) / 9.0;
+                                let difficulty = (w[7] * initial_difficulty(4.0) + (1.0 - w[7]) * damped).clamp(1.0, 10.0);
+                                let stability = if elapsed_days < 1.0 {
+                                    // Opakování ve stejný den. Úspěšné opakování stabilitu nesníží.
+                                    let mut increase = (w[17] * (grade - 3.0 + w[18])).exp() * state.stability.powf(-w[19]);
+                                    if grade >= 2.0 {
+                                        increase = increase.max(1.0);
+                                    }
+                                    state.stability * increase
+                                } else {
+                                    let decay = -w[20];
+                                    let factor = 0.9f64.powf(1.0 / decay) - 1.0;
+                                    let retrievability = (1.0 + factor * elapsed_days / state.stability).powf(decay);
+                                    if grade == 1.0 {
+                                        // Zapomenutá kartička.
+                                        let long_term = w[11]
+                                            * state.difficulty.powf(-w[12])
+                                            * ((state.stability + 1.0).powf(w[13]) - 1.0)
+                                            * (w[14] * (1.0 - retrievability)).exp();
+                                        long_term.min(state.stability / (w[17] * w[18]).exp())
+                                    } else {
+                                        let hard_penalty = if grade == 2.0 { w[15] } else { 1.0 };
+                                        state.stability
+                                            * (w[8].exp()
+                                                * (11.0 - state.difficulty)
+                                                * state.stability.powf(-w[9])
+                                                * ((w[10] * (1.0 - retrievability)).exp() - 1.0)
+                                                * hard_penalty
+                                                + 1.0)
+                                    }
+                                };
+                                CardState { difficulty, stability: stability.max(0.001), last_review: now }
+                            }
+                        };
+                        tracing::info!(
+                            deck = %deck_id,
+                            card = %card_id,
+                            rating,
+                            difficulty = state.difficulty,
+                            stability = state.stability,
+                            "Card rated"
+                        );
+                        loaded.results.cards.insert(card_id.clone(), state);
+
+                        // Výsledky se ukládají po každém hodnocení přes dočasný soubor, aby se při pádu
+                        // programu soubor s výsledky nepoškodil.
+                        let path = format!("{RESULTS_DIR}/{deck_id}.json");
+                        let temporary_path = format!("{path}.tmp");
+                        let json = serde_json::to_string_pretty(&loaded.results).expect("Absurd");
+                        std::fs::create_dir_all(RESULTS_DIR)
+                            .and_then(|()| std::fs::write(&temporary_path, json + "\n"))
+                            .and_then(|()| std::fs::rename(&temporary_path, &path))
+                            .inspect_err(|error| tracing::error!(path, error = %error, "Failed to save results"))
+                            .expect("Failed to save results");
+
+                        if !rated[card] {
+                            rated[card] = true;
+                            match rating {
+                                "again" => results.again += 1,
+                                "hard" => results.hard += 1,
+                                "good" => results.good += 1,
+                                _ => panic!("Absurd"),
+                            }
+                        }
+                        queue.pop_front();
+                        if rating == "again" {
+                            queue.push_back(card);
+                        }
+                        *answer_shown = false;
+                        // Vykreslené strany ohodnocené kartičky už nejsou potřeba.
+                        self.textures.retain(|(_, page), _| *page == 0);
+                        if queue.is_empty() {
+                            next_screen = Some(Screen::Summary { results: *results, card_count: *card_count });
+                        }
+                    }
                 }
-                Screen::Summary { results } => {
+                Screen::Summary { results, card_count } => {
                     let index = self.selected.expect("Absurd");
                     let loaded = self.decks[index].loaded.as_ref().expect("Absurd");
                     ui.heading(&loaded.name);
@@ -279,7 +443,7 @@ impl eframe::App for App {
                     ui.label(format!(
                         "Zkoušení skončilo. Zodpovězeno {} z {} kartiček.",
                         results.again + results.hard + results.good,
-                        loaded.cards.len()
+                        card_count
                     ));
                     ui.label(format!(
                         "První hodnocení: znovu {}, těžké {}, dobré {}.",
@@ -466,7 +630,22 @@ fn main() {
                             cards.len()
                         ));
                     }
-                    Ok(LoadedDeck { name, cards, document })
+
+                    // Chybějící soubor s výsledky znamená, že se z balíčku ještě nezkoušelo.
+                    let results_path = format!("{RESULTS_DIR}/{id}.json");
+                    let results = match std::fs::read_to_string(&results_path) {
+                        Ok(text) => serde_json::from_str::<DeckResults>(&text)
+                            .map_err(|error| format!("Soubor s výsledky „{results_path}“ je poškozený: {error}"))?,
+                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => DeckResults { cards: std::collections::BTreeMap::new() },
+                        Err(error) => return Err(format!("Nepodařilo se přečíst soubor s výsledky „{results_path}“: {error}")),
+                    };
+                    for (card_id, state) in &results.cards {
+                        if !(1.0..=10.0).contains(&state.difficulty) || !state.stability.is_finite() || state.stability <= 0.0 {
+                            return Err(format!("Soubor s výsledky „{results_path}“ obsahuje u kartičky „{card_id}“ neplatný stav."));
+                        }
+                    }
+
+                    Ok(LoadedDeck { name, cards, document, results })
                 })();
                 let duration_ms = started.elapsed().as_millis() as u64;
                 match &loaded {

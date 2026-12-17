@@ -86,8 +86,8 @@ argumenty:
 Povinný identifikátor kartičky, jedinečný v rámci balíčku. Smí obsahovat jen
 malá písmena bez diakritiky, číslice a pomlčky, například `soucet-limit`.
 
-Podle id se ukládá historie učení. Při opravě překlepu nebo přeformulování
-proto id neměňte, jinak se historie kartičky ztratí. Když se obsah kartičky
+Podle id se ukládají výsledky učení. Při opravě překlepu nebo přeformulování
+proto id neměňte, jinak se výsledky kartičky ztratí. Když se obsah kartičky
 změní zásadně (například jde o úplně jinou větu), dejte jí nové id.
 
 ### `druh`
@@ -128,5 +128,5 @@ Program při načítání balíčku ohlásí chybu, když:
 - počet stran přeloženého balíčku neodpovídá počtu kartiček (například když
   balíček obsahuje vlastní `#pagebreak`).
 
-Historie učení se ukládá zvlášť, mimo soubory s kartičkami. Její formát bude
-popsán samostatně.
+Výsledky učení se ukládají zvlášť, mimo soubory s kartičkami, viz
+[format-vysledku.md](format-vysledku.md).
