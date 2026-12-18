@@ -33,7 +33,7 @@
 #karticka(id: "zakon-uplne-stredni-hodnoty", druh: "veta")[
   Zákon úplné střední hodnoty
 ][
-  Nechť $A_1, ..., A_n$ je rozklad výběrového prostoru, $P(A_i) > 0$ pro všechna
+  Nechť $A_1, ..., A_n$ je rozklad prostoru elementárních jevů, $P(A_i) > 0$ pro všechna
   $i$, a $Y$ je náhodná veličina. Pak (law of total expectation)
   $ Ev(Y) = sum_(i = 1)^n Ev(Y|A_i) P(A_i). $
 ]
