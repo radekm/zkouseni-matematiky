@@ -241,17 +241,36 @@ impl eframe::App for App {
                             for (index, deck) in self.decks.iter().enumerate() {
                                 match &deck.loaded {
                                     Ok(loaded) => {
-                                        let (due, new) = plan_exam(loaded, today);
-                                        let text = format!(
-                                            "{} (počet kartiček: {}, k opakování: {}, nových: {})",
-                                            loaded.name,
-                                            loaded.cards.len(),
-                                            due.len(),
-                                            new.len()
-                                        );
-                                        if ui.selectable_label(self.selected == Some(index), text).clicked() {
+                                        if ui.selectable_label(self.selected == Some(index), &loaded.name).clicked() {
                                             self.selected = Some(index);
                                         }
+                                        // Stav balíčku: kartičky rozdělené podle stability. Počítají se jen
+                                        // kartičky, které v balíčku jsou, ne staré stavy ze souboru s výsledky.
+                                        let mut new_count = 0;
+                                        let mut learning_count = 0;
+                                        let mut young_count = 0;
+                                        let mut mature_count = 0;
+                                        for card in &loaded.cards {
+                                            match loaded.results.cards.get(&card.id) {
+                                                None => new_count += 1,
+                                                Some(state) if state.stability < 1.0 => learning_count += 1,
+                                                Some(state) if state.stability < 21.0 => young_count += 1,
+                                                Some(_) => mature_count += 1,
+                                            }
+                                        }
+                                        let (due, new) = plan_exam(loaded, today);
+                                        ui.indent(("deck-status", index), |ui| {
+                                            ui.weak(format!(
+                                                "Kartiček: {} (nové {}, učí se {}, mladé {}, zralé {})",
+                                                loaded.cards.len(),
+                                                new_count,
+                                                learning_count,
+                                                young_count,
+                                                mature_count
+                                            ));
+                                            ui.weak(format!("Dnes ke zkoušení: {} k opakování a {} nových", due.len(), new.len()));
+                                        });
+                                        ui.add_space(4.0);
                                     }
                                     Err(error) => {
                                         ui.colored_label(

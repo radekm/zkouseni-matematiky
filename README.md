@@ -18,6 +18,11 @@ adresáři, proto ho spouštějte z kořene repozitáře. Na úvodní obrazovce 
 balíčků, balíčky s chybou jsou v seznamu červeně i s popisem chyby. Po výběru
 balíčku se zobrazí jeho popis a povolí se tlačítko „Zkoušet“.
 
+Pod názvem každého balíčku je jeho stav: počet kartiček nových (ještě nezkoušených),
+učených (stabilita pod 1 den), mladých (stabilita pod 21 dní) a zralých (stabilita
+21 dní a víc). Pod tím je, kolik kartiček k opakování a kolik nových by obsahovalo
+dnešní zkoušení.
+
 Opakování kartiček plánuje algoritmus FSRS-6. Zkoušení obsahuje kartičky, které
 jsou na řadě, a za nimi několik nových kartiček. U každé kartičky program nejdřív
 ukáže líc, po stisknutí „Ukázat odpověď“ i rub a uživatel odpověď ohodnotí
