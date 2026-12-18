@@ -1,5 +1,5 @@
 // Zjednodušená testovací verze pro kontrolu překladu a náhled v editoru, program má vlastní zabudovanou
-#let druhy = ("definice", "veta", "lemma", "tvrzeni", "dusledek")
+#let druhy = ("definice", "veta", "lemma", "tvrzeni", "dusledek", "postup")
 #let balicek(nazev: none, ..popis) = {
   heading(nazev)
   popis.pos().join()
