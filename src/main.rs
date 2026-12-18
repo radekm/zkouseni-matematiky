@@ -562,7 +562,7 @@ fn main() {
                         tracing::warn!(deck = %id, diagnostic = %describe(warning), "Typst warning");
                     }
                     let document = compiled.output.map_err(|errors| {
-                        let descriptions: Vec<String> = errors.iter().map(|error| describe(error)).collect();
+                        let descriptions: Vec<String> = errors.iter().map(describe).collect();
                         format!("Balíček se nepodařilo přeložit:\n{}", descriptions.join("\n"))
                     })?;
 
