@@ -17,6 +17,7 @@
 #let Corr = math.op("Corr")
 #let Bin = math.op("Bin")
 #let NBin = math.op("NBin")
+#let HGeom = math.op("HGeom")
 #let Pois = math.op("Pois")
 #let Unif = math.op("Unif")
 #let Expo = math.op("Expo")
@@ -41,8 +42,8 @@
   Sdružená pravděpodobnostní funkce (joint PMF) diskrétních veličin $X$ a $Y$ je
   funkce
   $ p_(X, Y)(x, y) = P(X = x, Y = y). $
-  Je nezáporná a součet přes všechna $x$, $y$ je 1;
-  $P((X, Y) in A) = sum_((x, y) in A) P(X = x, Y = y)$.
+  Je nezáporná, součet přes všechna $x$, $y$ je 1 a
+  $ P((X, Y) in A) = sum_((x, y) in A) P(X = x, Y = y). $
 ]
 
 #karticka(id: "marginalni-pmf", druh: "definice")[
@@ -74,16 +75,27 @@
 ]
 
 #karticka(id: "slepice-a-vejce", druh: "veta")[
-  Příběh slepice a vajec
+  Příběh slepice a vajec: rozdělení počtu vylíhnutých a nevylíhnutých vajec a
+  jejich (ne)závislost
 ][
   Slepice snese $N sim Pois(lambda)$ vajec, každé se nezávisle vylíhne
-  s pravděpodobností $p$ (chicken-egg). Nechť $X$ je počet vylíhnutých a
+  s pravděpodobností $p$ (#box[chicken-egg]). Nechť $X$ je počet vylíhnutých a
   $Y = N - X$ počet nevylíhnutých vajec. Pak
   $ X sim Pois(lambda p), quad Y sim Pois(lambda q) $
   a $X$, $Y$ jsou *nezávislé*. (Kdyby bylo $N$ pevné, závislé by byly.)
+]
 
-  Naopak jsou-li $X sim Pois(lambda p)$, $Y sim Pois(lambda q)$ nezávislé, pak
-  $N = X + Y sim Pois(lambda)$ a $X|N = n sim Bin(n, p)$.
+#karticka(id: "dosazeni-do-podminky", druh: "postup")[
+  Kde je chyba v úvaze
+  „$P(X = x|N = n) = P(X = x|X + Y = n) = P(X = x|Y = n - x)$“
+  v příběhu slepice a vajec?
+][
+  V $P(X = x|N = n)$ nepodmiňujeme jevem $X = x$, takže za $X$ napravo od
+  svislé čáry nesmíme dosadit $x$. Ve skutečnosti je $P(X = x|N = n)$
+  pravděpodobnostní funkce $Bin(n, p)$, kdežto $P(X = x|Y = n - x) = P(X = x)$
+  je pravděpodobnostní funkce $Pois(lambda p)$ (z nezávislosti).
+
+  Ponaučení: pečlivě rozlišovat $X$ a $x$ a levou a pravou stranu podmínky.
 ]
 
 #karticka(id: "sdruzena-hustota", druh: "definice")[
@@ -93,7 +105,7 @@
   sdružená hustota (joint PDF)
   $ f_(X, Y)(x, y) = (partial^2) / (partial x partial y) F_(X, Y)(x, y). $
   Je nezáporná, integruje se na 1 a
-  $P((X, Y) in A) = integral.double_A f_(X, Y)(x, y) dif x dif y$.
+  $ P((X, Y) in A) = integral.double_A f_(X, Y)(x, y) dif x dif y. $
 ]
 
 #karticka(id: "marginalni-hustota", druh: "definice")[
@@ -179,18 +191,46 @@
   - $Cov(X, X) = Var(X)$, $Cov(X, Y) = Cov(Y, X)$,
   - $Cov(X, c) = 0$ pro konstantu $c$,
   - $Cov(a X, Y) = a Cov(X, Y)$,
-  - $Cov(X + Y, Z) = Cov(X, Z) + Cov(Y, Z)$ (bilinearita),
+  - $Cov(X + Y, Z) = Cov(X, Z) + Cov(Y, Z)$,
+  - $Cov(X + Y, Z + W) = Cov(X, Z) + Cov(X, W) + Cov(Y, Z) + Cov(Y, W)$
+    (bilinearita),
   - $Var(X + Y) = Var(X) + Var(Y) + 2 Cov(X, Y)$,
   - $Var(X_1 + dots.c + X_n) = sum_i Var(X_i) + 2 sum_(i < j) Cov(X_i, X_j)$.
+]
+
+#karticka(id: "rozptyl-rozdilu", druh: "postup")[
+  Čemu se rovná $Var(X - Y)$ pro nezávislé $X$, $Y$ a obecně? Jaká je častá
+  chyba?
+][
+  Pro nezávislé $X$ a $Y$
+  $ Var(X - Y) = Var(X) + Var(-Y) = Var(X) + Var(Y), $
+  obecně $Var(X - Y) = Var(X) + Var(Y) - 2 Cov(X, Y)$.
+
+  Chyba: „$Var(X - Y) = Var(X) - Var(Y)$“. Rozdíl rozptylů může vyjít
+  záporný, rozptyl nikdy.
 ]
 
 #karticka(id: "rozptyl-souctu-indikatoru", druh: "postup")[
   Jak spočítat rozptyl počtu výskytů $X = I_1 + dots.c + I_n$?
 ][
+  Nechť $I_j$ je indikátor jevu $A_j$ a $p_j = P(A_j)$. Pak
   $ Var(X) = sum_j Var(I_j) + 2 sum_(i < j) Cov(I_i, I_j), $
   kde $Var(I_j) = p_j (1 - p_j)$ a $Cov(I_i, I_j) = P(A_i inter A_j) - p_i p_j$.
   Často pomůže symetrie: všechny $Var(I_j)$ jsou stejné a všechny kovariance také,
-  pak $Var(X) = n Var(I_1) + 2 binom(n, 2) Cov(I_1, I_2)$.
+  pak
+  $ Var(X) = n Var(I_1) + 2 binom(n, 2) Cov(I_1, I_2). $
+]
+
+#karticka(id: "rozptyl-hypergeometrickeho", druh: "tvrzeni")[
+  Rozptyl hypergeometrického rozdělení a jeho odvození pomocí indikátorů
+][
+  Pro $X sim HGeom(w, b, n)$, $N = w + b$ a $p = w \/ N$ je
+  $ Var(X) = (N - n) / (N - 1) n p (1 - p). $
+  Odvození: $X = I_1 + dots.c + I_n$, kde $I_j$ indikuje, že $j$-tá vytažená
+  koule je bílá. Ze symetrie
+  $ Var(X) = n p (1 - p) + 2 binom(n, 2) (w / N dot (w - 1) / (N - 1) - p^2). $
+  Faktor $(N - n) \/ (N - 1)$ je korekce pro konečný soubor (finite population
+  correction); oproti binomickému rozdělení táhneme bez vracení.
 ]
 
 #karticka(id: "korelace", druh: "definice")[
@@ -198,7 +238,7 @@
 ][
   Korelace (correlation) náhodných veličin $X$ a $Y$ je
   $ Corr(X, Y) = (Cov(X, Y)) / sqrt(Var(X) Var(Y)). $
-  Je to kovariance standardizovaných veličin, takže nezávisí na poloze a
+  Pro $Var(X) = 0$ nebo $Var(Y) = 0$ není definována. Je to kovariance standardizovaných veličin, takže nezávisí na poloze a
   měřítku (pro kladná měřítka) ani na jednotkách.
 ]
 
@@ -234,8 +274,9 @@
 ][
   Nechť $bold(X) sim Mult_k (n, bold(p))$.
   - *Marginální rozdělení*: $X_j sim Bin(n, p_j)$.
-  - *Slučování* (lumping): sloučením kategorií $i$ a $j$ dostaneme
-    $(X_1, ..., X_i + X_j, ...) sim Mult_(k - 1)(n, (p_1, ..., p_i + p_j, ...))$.
+  - *Slučování* (lumping): pro různá $i$, $j$ je $X_i + X_j sim Bin(n, p_i + p_j)$
+    a vektor po sloučení kategorií je opět multinomický, například
+    $ (X_1 + X_2, X_3, ..., X_k) sim Mult_(k - 1)(n, (p_1 + p_2, p_3, ..., p_k)). $
 ]
 
 #karticka(id: "multinomicke-podmineni", druh: "veta")[
@@ -263,9 +304,11 @@
   (Multivariate Normal, MVN), jestliže každá lineární kombinace
   $t_1 X_1 + dots.c + t_k X_k$ má normální rozdělení (konstantu považujeme za
   degenerované normální rozdělení s rozptylem 0). Pro $k = 2$ jde
-  o dvourozměrné normální rozdělení (BVN).
+  o dvourozměrné normální rozdělení (Bivariate Normal, BVN).
 
-  Pozor: normální marginály nestačí, vektor normálních veličin nemusí být MVN.
+  Pozor: normální marginály nestačí. Pro $X sim N(0, 1)$ a na ní nezávislé
+  náhodné znaménko $S$ ($plus.minus 1$ s pravděpodobností $1\/2$) je
+  $Y = S X sim N(0, 1)$, ale $P(X + Y = 0) = 1\/2$, takže $(X, Y)$ není BVN.
 ]
 
 #karticka(id: "mvn-podvektor-a-spojeni", druh: "veta")[
@@ -278,16 +321,23 @@
 ]
 
 #karticka(id: "sdruzena-mgf", druh: "definice")[
-  Definice sdružené momentové vytvořující funkce a MGF vícerozměrného
-  normálního rozdělení
+  Definice sdružené momentové vytvořující funkce
 ][
-  Sdružená MGF vektoru $bold(X) = (X_1, ..., X_k)$ je
-  $M(bold(t)) = Ev(e^(t_1 X_1 + dots.c + t_k X_k))$, je-li konečná na nějakém
-  kvádru obsahujícím počátek.
+  Sdružená momentová vytvořující funkce (joint MGF) náhodného vektoru
+  $bold(X) = (X_1, ..., X_k)$ je funkce
+  $ M(bold(t)) = Ev(e^(t_1 X_1 + dots.c + t_k X_k)), quad bold(t) = (t_1, ..., t_k) in RR^k, $
+  pokud je tato střední hodnota konečná na nějakém kvádru obsahujícím počátek;
+  jinak sdružená MGF neexistuje. Určuje sdružené rozdělení.
+]
 
-  Pro MVN je exponent normální a pro normální $W$ je
-  $Ev(e^W) = e^(Ev(W) + Var(W) \/ 2)$, takže
+#karticka(id: "mgf-mvn", druh: "tvrzeni")[
+  Sdružená momentová vytvořující funkce vícerozměrného normálního rozdělení
+][
+  Je-li $bold(X) = (X_1, ..., X_k)$ MVN a $mu_i = Ev(X_i)$, pak
   $ M(bold(t)) = exp(sum_i t_i mu_i + 1/2 Var(sum_i t_i X_i)). $
+  Důvod: $W = t_1 X_1 + dots.c + t_k X_k$ je normální a pro normální $W$ je
+  $ Ev(e^W) = exp(Ev(W) + 1/2 Var(W)). $
+  Rozptyl se rozepíše pomocí kovariancí.
 ]
 
 #karticka(id: "mvn-nekorelovane-nezavisle", druh: "veta")[
@@ -298,7 +348,22 @@
   nekorelovaná s každou složkou $bold(X)_2$, pak jsou $bold(X)_1$ a $bold(X)_2$
   nezávislé.
 
-  Příklad: pro i.i.d. $X, Y sim N(0, 1)$ jsou $X + Y$ a $X - Y$ nezávislé.
+  Příklady:
+  - pro i.i.d. $X, Y sim N(0, 1)$ jsou $X + Y$ a $X - Y$ i.i.d. $N(0, 2)$,
+  - pro i.i.d. $N(mu, sigma^2)$ je vektor
+    $(macron(X)_n, X_1 - macron(X)_n, ..., X_n - macron(X)_n)$ MVN a
+    $Cov(macron(X)_n, X_j - macron(X)_n) = 0$, proto jsou $macron(X)_n$ a výběrový
+    rozptyl $S_n^2$ nezávislé.
+]
+
+#karticka(id: "generovani-bvn", druh: "postup")[
+  Jak z i.i.d. $X, Y sim N(0, 1)$ vytvořit dvourozměrný normální vektor
+  $(Z, W)$ se standardními normálními marginálami a korelací $rho$?
+][
+  $ Z = X, quad W = rho X + sqrt(1 - rho^2) Y. $
+  Každý vektor $(a X + b Y, c X + d Y)$ je BVN; stačí splnit
+  $a^2 + b^2 = 1$, $c^2 + d^2 = 1$ a $a c + b d = rho$, například volbou
+  $a = 1$, $b = 0$.
 ]
 
 // ===== 8. Transformace =====
@@ -318,8 +383,18 @@
   Přes distribuční funkci: vyjádřit $F_Y (y) = P(g(X) <= y)$ jako pravděpodobnost
   jevu pro $X$, spočítat ji a derivovat podle $y$.
 
-  Příklad: $Y = X^2$ pro $X sim N(0, 1)$:
-  $F_Y (y) = P(-sqrt(y) <= X <= sqrt(y)) = 2 Phi(sqrt(y)) - 1$.
+  Výsledek vyjádřit jako funkci $y$ a uvést nosič $Y$.
+
+  Příklad: $Y = X^2$ pro $X sim N(0, 1)$. Pro $y > 0$ je
+  $F_Y (y) = P(-sqrt(y) <= X <= sqrt(y)) = 2 Phi(sqrt(y)) - 1$, takže
+  $ f_Y (y) = phi(sqrt(y)) y^(-1\/2), quad y > 0. $
+]
+
+#karticka(id: "hustota-poloha-meritko", druh: "tvrzeni")[
+  Hustota veličiny $Y = a + b X$ pro spojitou $X$ s hustotou $f_X$ a $b != 0$
+][
+  $ f_Y (y) = f_X ((y - a) / b) 1 / abs(b). $
+  Plyne ze záměny proměnných s $x = (y - a) \/ b$, $dif x \/ dif y = 1 \/ b$.
 ]
 
 #karticka(id: "zamena-promennych", druh: "veta")[
@@ -327,12 +402,48 @@
 ][
   Nechť $bold(X) = (X_1, ..., X_n)$ je spojitý vektor se sdruženou hustotou
   $f_bold(X)$, $g: A_0 -> B_0$ je invertibilní ($A_0, B_0 subset.eq RR^n$
-  otevřené, $A_0$ obsahuje nosič $bold(X)$), $bold(Y) = g(bold(X))$ a parciální
-  derivace $partial x_i \/ partial y_j$ existují a jsou spojité. Pak
+  otevřené, $A_0$ obsahuje nosič $bold(X)$, $B_0$ je obor hodnot $g$) a
+  $bold(Y) = g(bold(X))$. Nechť parciální derivace $partial x_i \/ partial y_j$
+  existují a jsou spojité a determinant Jacobiho matice
+  $partial bold(x) \/ partial bold(y)$ není nikde nulový. Pak
   $ f_bold(Y)(bold(y)) = f_bold(X)(bold(x)) abs(det (partial bold(x)) / (partial bold(y))) $
-  pro $bold(y) in B_0$, kde $bold(x) = g^(-1)(bold(y))$ a
-  $partial bold(x) \/ partial bold(y)$ je Jacobiho matice. Platí
-  $abs(det (partial bold(x)) / (partial bold(y))) = abs(det (partial bold(y)) / (partial bold(x)))^(-1)$.
+  pro $bold(y) in B_0$ a 0 jinak, kde $bold(x) = g^(-1)(bold(y))$. Platí
+  $ abs(det (partial bold(x)) / (partial bold(y))) = abs(det (partial bold(y)) / (partial bold(x)))^(-1). $
+]
+
+#karticka(id: "jacobian-diskretni-vs-spojite", druh: "postup")[
+  Kdy je při transformaci náhodné veličiny potřeba Jacobián (derivace) a kdy
+  ne? Ukažte na $Y = X^3$ pro kladnou $X$.
+][
+  U diskrétní veličiny Jacobián potřeba není, pravděpodobnostní funkce se jen
+  přenese: $P(Y = y) = P(X = y^(1\/3))$.
+
+  U spojité veličiny je potřeba, hodnota hustoty není pravděpodobnost:
+  $ f_Y (y) = f_X (x) abs((dif x) / (dif y)) = f_X (y^(1\/3)) 1 / (3 y^(2\/3)). $
+]
+
+#karticka(id: "box-muller", druh: "tvrzeni")[
+  Box–Mullerova metoda
+][
+  Nechť $U sim Unif(0, 2 pi)$ a $T sim Expo(1)$ jsou nezávislé a
+  $ X = sqrt(2 T) cos U, quad Y = sqrt(2 T) sin U. $
+  Pak jsou $X$ a $Y$ i.i.d. $N(0, 1)$.
+
+  Důkaz: $(sqrt(2 T), U)$ jsou polární souřadnice bodu $(X, Y)$; záměna
+  proměnných (absolutní hodnota jakobiánu je 1) dá
+  $ f_(X, Y)(x, y) = 1 / (2 pi) exp(-(x^2 + y^2) / 2), $
+  což je součin dvou hustot $N(0, 1)$.
+]
+
+#karticka(id: "hustota-bvn", druh: "tvrzeni")[
+  Sdružená hustota dvourozměrného normálního rozdělení se standardními
+  normálními marginálami a korelací $rho in (-1, 1)$
+][
+  $ f_(Z, W)(z, w) = 1 / (2 pi tau) exp(-1 / (2 tau^2) (z^2 + w^2 - 2 rho z w)),
+    quad tau = sqrt(1 - rho^2), $
+  pro všechna reálná $z$, $w$. Odvození: záměna proměnných pro $Z = X$,
+  $W = rho X + tau Y$ s i.i.d. $X, Y sim N(0, 1)$; absolutní hodnota
+  jakobiánu inverzní transformace je $1 \/ tau$.
 ]
 
 #karticka(id: "konvoluce", druh: "veta")[
@@ -354,24 +465,40 @@
   + *konvolučním součtem nebo integrálem* (pozor na meze podle nosiče).
 ]
 
+#karticka(id: "soucet-rovnomernych", druh: "tvrzeni")[
+  Rozdělení součtu dvou i.i.d. $Unif(0, 1)$
+][
+  Pro i.i.d. $X, Y sim Unif(0, 1)$ má $T = X + Y$ trojúhelníkové rozdělení
+  (Triangle(0, 1, 2)) s hustotou
+  $ f_T (t) = cases(t & quad "pro" 0 < t <= 1, 2 - t & quad "pro" 1 < t < 2.) $
+  Odvození: v konvolučním integrálu je integrand 1, právě když
+  $max(0, t - 1) < x < min(t, 1)$.
+]
+
 #karticka(id: "beta-rozdeleni", druh: "definice")[
   Definice beta rozdělení
 ][
   $X$ má beta rozdělení s parametry $a > 0$, $b > 0$, $X sim BetaR(a, b)$,
   jestliže má hustotu
   $ f(x) = 1 / beta(a, b) x^(a - 1) (1 - x)^(b - 1), quad 0 < x < 1, $
-  kde $beta(a, b) = Gamma(a) Gamma(b) \/ Gamma(a + b)$ zajistí integrál 1.
+  kde normovací konstanta je beta integrál
+  $ beta(a, b) = integral_0^1 x^(a - 1) (1 - x)^(b - 1) dif x
+    = (Gamma(a) Gamma(b)) / Gamma(a + b). $
   $BetaR(1, 1) = Unif(0, 1)$; $Ev(X) = a \/ (a + b)$.
 ]
 
 #karticka(id: "bayesovo-kulecnik", druh: "tvrzeni")[
-  Bayesův kulečník
+  Bayesův kulečník: čemu se rovná následující integrál pro celá
+  $0 <= k <= n$ a jak to dokázat bez integrálu?
+  $ integral_0^1 binom(n, k) x^k (1 - x)^(n - k) dif x $
 ][
   Pro celá čísla $0 <= k <= n$ platí (Bayes' billiards)
   $ integral_0^1 binom(n, k) x^k (1 - x)^(n - k) dif x = 1 / (n + 1). $
-  Důkaz bez integrálu: hodíme na $[0, 1]$ náhodně $n + 1$ koulí, jednu bílou a
-  $n$ šedých. Integrál je pravděpodobnost, že vlevo od bílé leží právě $k$
-  šedých; ze symetrie je bílá se stejnou pravděpodobností na každé z $n + 1$
+  Důkaz: hodíme na $[0, 1]$ nezávisle rovnoměrně $n + 1$ koulí, jednu bílou a
+  $n$ šedých. Podmíněně na poloze bílé koule $x$ je počet šedých vlevo od ní
+  $Bin(n, x)$, takže integrál je (podle věty o úplné pravděpodobnosti)
+  pravděpodobnost, že vlevo od bílé leží právě $k$ šedých. Bílou ale můžeme
+  vybrat až po hodu, takže je se stejnou pravděpodobností na každé z $n + 1$
   pozic.
 ]
 
@@ -379,11 +506,23 @@
   Konjugovanost beta a binomického rozdělení
 ][
   Nechť apriorní rozdělení neznámé pravděpodobnosti úspěchu je
-  $p sim BetaR(a, b)$ a $X|p sim Bin(n, p)$ (beta-binomial conjugacy). Pak
-  aposteriorní rozdělení je
+  $p sim BetaR(a, b)$ a #box($X|p sim Bin(n, p)$) (beta-binomial conjugacy).
+  Pak aposteriorní rozdělení je
   $ p|X = k quad sim quad BetaR(a + k, b + n - k). $
-  $a$ a $b$ lze chápat jako „předchozí počty“ úspěchů a neúspěchů; aposteriorní
-  střední hodnota je $(a + k) \/ (a + b + n)$.
+  Pro celá $a$, $b$ lze $a - 1$ a $b - 1$ chápat jako počty dřívějších
+  úspěchů a neúspěchů; aposteriorní střední hodnota je
+  $(a + k) \/ (a + b + n)$.
+]
+
+#karticka(id: "beta-binomicke-rozdeleni", druh: "tvrzeni")[
+  Marginální rozdělení $X$, je-li $X|p sim Bin(n, p)$ a $p sim BetaR(a, b)$
+  (beta-binomické rozdělení)
+][
+  $ P(X = k) = binom(n, k) (beta(a + k, b + n - k)) / beta(a, b),
+    quad k = 0, 1, ..., n. $
+  Odvození: věta o úplné pravděpodobnosti a rozpoznání beta integrálu.
+  Pro $a = b = 1$ (rovnoměrné apriorní rozdělení) je $X$ diskrétní rovnoměrné
+  na ${0, 1, ..., n}$ (Bayesův kulečník).
 ]
 
 #karticka(id: "gama-funkce", druh: "definice")[
@@ -403,7 +542,17 @@
   $ f(y) = 1 / Gamma(a) (lambda y)^a e^(-lambda y) 1 / y, quad y > 0. $
   $Gam(1, lambda) = Expo(lambda)$; $Ev(Y) = a \/ lambda$,
   $Var(Y) = a \/ lambda^2$. Je-li $X sim Gam(a, 1)$, pak
-  $X \/ lambda sim Gam(a, lambda)$.
+  #box($X \/ lambda sim Gam(a, lambda)$).
+]
+
+#karticka(id: "momenty-gama", druh: "tvrzeni")[
+  Momenty $Ev(Y^c)$ gama rozdělení a jejich odvození
+][
+  Pro $Y sim Gam(a, lambda)$ a reálné $c > -a$ je
+  $ Ev(Y^c) = 1 / lambda^c dot Gamma(a + c) / Gamma(a). $
+  Odvození: pro $X sim Gam(a, 1)$ dá LOTUS integrál, v němž poznáme
+  $Gamma(a + c)$; pak $Y = X \/ lambda$. Speciálně $Ev(Y) = a \/ lambda$ a
+  $Var(Y) = a \/ lambda^2$.
 ]
 
 #karticka(id: "soucet-exponencialnich-gama", druh: "veta")[
@@ -420,17 +569,20 @@
   Konjugovanost gama a Poissonova rozdělení
 ][
   Nechť apriorní rozdělení neznámé intenzity je $lambda sim Gam(r_0, b_0)$ a
-  počet příchodů za dobu $t$ je $Y|lambda sim Pois(lambda t)$ (gamma-Poisson
-  conjugacy). Pak
+  počet příchodů za dobu $t$ je $Y|lambda sim Pois(lambda t)$, kde $r_0$ je
+  celé (gamma-Poisson conjugacy). Pak
   $ lambda|Y = y quad sim quad Gam(r_0 + y, b_0 + t) $
   a marginálně $Y sim NBin(r_0, b_0 \/ (b_0 + t))$.
+  Výklad: jako bychom dříve pozorovali $r_0$ příchodů za dobu $b_0$.
 ]
 
 #karticka(id: "banka-posta", druh: "veta")[
-  Příběh banky a pošty (vztah beta a gama rozdělení)
+  Příběh banky a pošty: rozdělení a (ne)závislost $T = X + Y$ a
+  $W = X \/ (X + Y)$ pro nezávislé gama veličiny $X$, $Y$
 ][
   Nechť $X sim Gam(a, lambda)$ a $Y sim Gam(b, lambda)$ jsou nezávislé (se
-  stejným $lambda$), $T = X + Y$ a $W = X \/ (X + Y)$ (bank–post office). Pak
+  stejným $lambda$), $T = X + Y$ a #box($W = X \/ (X + Y)$) (bank–post office).
+  Pak
   - $T sim Gam(a + b, lambda)$,
   - $W sim BetaR(a, b)$,
   - $T$ a $W$ jsou *nezávislé*.
@@ -440,8 +592,11 @@
   Definice pořadových statistik
 ][
   Pořadové statistiky (order statistics) náhodných veličin $X_1, ..., X_n$ jsou
-  veličiny $X_((1)) <= X_((2)) <= dots.c <= X_((n))$, kde $X_((1)) = min(X_1, ..., X_n)$,
-  $X_((2))$ je druhá nejmenší hodnota atd. až $X_((n)) = max(X_1, ..., X_n)$.
+  veličiny
+  $ X_((1)) <= X_((2)) <= dots.c <= X_((n)), $
+  kde $X_((1)) = min(X_1, ..., X_n)$, $X_((2))$ je druhá nejmenší hodnota atd.
+  až $X_((n)) = max(X_1, ..., X_n)$. Pro liché $n$ je $X_(((n + 1)\/2))$
+  výběrový medián.
 
   Ani pro i.i.d. $X_j$ nejsou pořadové statistiky nezávislé.
 ]
@@ -453,6 +608,9 @@
   $ P(X_((j)) <= x) = sum_(k = j)^n binom(n, k) F(x)^k (1 - F(x))^(n - k). $
   Příběh: $X_((j)) <= x$, právě když alespoň $j$ z $X_i$ padne do $(-oo, x]$;
   počet takových je $Bin(n, F(x))$.
+
+  Speciálně pro maximum a minimum
+  $ P(X_((n)) <= x) = F(x)^n, quad P(X_((1)) <= x) = 1 - (1 - F(x))^n. $
 ]
 
 #karticka(id: "pdf-poradove-statistiky", druh: "veta")[
