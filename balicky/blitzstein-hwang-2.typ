@@ -27,7 +27,7 @@
 #karticka(id: "nahodna-velicina", druh: "definice")[
   Definice náhodné veličiny
 ][
-  Je-li dán pokus s výběrovým prostorem $S$, je náhodná veličina (random
+  Je-li dán pokus s prostorem elementárních jevů $S$, je náhodná veličina (random
   variable, r.v.) funkce z $S$ do $RR$. Každému výsledku pokusu přiřadí reálné
   číslo.
 
@@ -186,7 +186,7 @@
 #karticka(id: "funkce-nahodne-veliciny", druh: "definice")[
   Definice funkce náhodné veličiny
 ][
-  Je-li $X$ náhodná veličina na výběrovém prostoru $S$ a $g: RR -> RR$ funkce,
+  Je-li $X$ náhodná veličina na prostoru elementárních jevů $S$ a $g: RR -> RR$ funkce,
   pak $g(X)$ je náhodná veličina, která výsledku $s in S$ přiřadí $g(X(s))$.
 
   Podobně pro dvě veličiny: $g(X, Y)$ přiřadí výsledku $s$ hodnotu
