@@ -74,8 +74,8 @@
   + $p_X (x) > 0$ pro $x = x_j$ a $p_X (x) = 0$ jinde,
   + $sum_(j = 1)^oo p_X (x_j) = 1$.
 
-  Naopak každá funkce s těmito vlastnostmi je pravděpodobnostní funkcí nějaké
-  náhodné veličiny.
+  Naopak: jsou-li dána různá čísla $x_1, x_2, ...$ a funkce $p$ splňuje obě
+  podmínky, je $p$ pravděpodobnostní funkcí nějaké náhodné veličiny.
 ]
 
 #karticka(id: "bernoulliho-rozdeleni", druh: "definice")[
@@ -94,9 +94,10 @@
 ][
   Provedeme $n$ nezávislých Bernoulliho pokusů (Bernoulli trials), každý
   s pravděpodobností úspěchu $p$. Počet úspěchů $X$ má binomické rozdělení,
-  $X sim Bin(n, p)$.
+  $X sim Bin(n, p)$, kde $n$ je kladné celé číslo a $p in (0, 1)$.
 
   Bernoulliho pokus je pokus s výsledkem „úspěch“ nebo „neúspěch“.
+  $Bern(p)$ je totéž rozdělení jako $Bin(1, p)$.
 ]
 
 #karticka(id: "binomicka-pmf", druh: "veta")[
@@ -113,7 +114,7 @@
   Je-li $X sim Bin(n, p)$, pak $n - X sim Bin(n, q)$, kde $q = 1 - p$.
 
   Důsledek: pro $p = 1/2$ a sudé $n$ je rozdělení $X$ symetrické kolem $n/2$, tj.
-  $P(X = n/2 + j) = P(X = n/2 - j)$.
+  $ P(X = n/2 + j) = P(X = n/2 - j) quad "pro všechna celá" j >= 0. $
 ]
 
 #karticka(id: "pribeh-hypergeometrickeho-rozdeleni", druh: "definice")[
@@ -123,8 +124,9 @@
   tak, že všech $binom(w + b, n)$ výběrů je stejně pravděpodobných. Počet bílých
   koulí $X$ ve výběru má hypergeometrické rozdělení, $X sim HGeom(w, b, n)$.
 
-  Obecněji: populace má dva druhy prvků (bílé/černé, označené/neoznačené) a my
-  vybíráme bez vracení.
+  Obecněji: prvky populace mají dvě sady štítků (bílá/černá a vytažená/nevytažená)
+  a aspoň jedna sada je přidělena zcela náhodně. $X$ je počet prvků označených
+  oběma štítky (bílé a zároveň vytažené).
 ]
 
 #karticka(id: "hypergeometricka-pmf", druh: "veta")[
@@ -138,7 +140,7 @@
 #karticka(id: "symetrie-hgeom", druh: "veta")[
   Symetrie hypergeometrického rozdělení
 ][
-  Rozdělení $HGeom(w, b, n)$ a $HGeom(n, w + b - n, w)$ jsou stejná.
+  Rozdělení $HGeom(w, b, n)$ a $HGeom(n, w + b - n, w)$ jsou totožná.
 
   Příběh: z $w + b$ koulí je $w$ bílých a $n$ vytažených. Počet koulí, které
   jsou bílé i vytažené, lze popsat oběma způsoby (role „bílá“ a „vytažená“ lze
@@ -161,6 +163,7 @@
   všechna jsou stejně pravděpodobná. Vybrané číslo $X$ má diskrétní rovnoměrné
   rozdělení, $X sim DUnif(C)$, a
   $ P(X = x) = 1 / (|C|) quad "pro" x in C. $
+  Pro $A subset.eq C$ je $P(X in A) = |A| \/ |C|$.
 ]
 
 #karticka(id: "distribucni-funkce", druh: "definice")[
@@ -176,7 +179,7 @@
 ][
   Každá distribuční funkce $F$ je
   + neklesající: $x_1 <= x_2 => F(x_1) <= F(x_2)$,
-  + zprava spojitá: $F(a) = lim_(x -> a^+) F(x)$,
+  + zprava spojitá: $F(a) = lim_(x -> a^+) F(x)$ pro každé $a in RR$,
   + $lim_(x -> -oo) F(x) = 0$ a $lim_(x -> oo) F(x) = 1$.
 
   Naopak každá funkce s těmito vlastnostmi je distribuční funkcí nějaké náhodné
@@ -202,15 +205,30 @@
   Tj. jev ${g(X) = y}$ přeložíme na ekvivalentní jev pro $X$.
 ]
 
-#karticka(id: "velicina-vs-rozdeleni", druh: "postup")[
-  Častá chyba při práci s více veličinami se stejným rozdělením
+#karticka(id: "pmf-pres-prostou-funkci", druh: "postup")[
+  Jak najít pravděpodobnostní funkci veličiny s neznámým rozdělením pomocí
+  veličiny se známým rozdělením?
 ][
-  Zaměnit náhodnou veličinu s jejím rozdělením. Například mají-li $X$ a $Y$
-  stejné rozdělení, neplyne z toho $X = Y$ ani $X + Y = 2X$:
-  pro nezávislé $X, Y sim Bern(1/2)$ nabývá $X + Y$ hodnoty 1, ale $2X$ ne.
+  Vyjádřit ji jako prostou funkci $Y = g(X)$ veličiny $X$ se známým rozdělením.
+  Pak má $Y$ nosič ${g(x): x "z nosiče" X}$ a $P(Y = g(x)) = P(X = x)$.
 
-  Rozdělení $X + Y$ (konvoluce) nelze dostat jen „sečtením“ pravděpodobnostních
-  funkcí.
+  Příklad (náhodná procházka): částice udělá $n$ nezávislých kroků o 1 doprava
+  nebo doleva se stejnou pravděpodobností. Je-li $X sim Bin(n, 1/2)$ počet kroků
+  doprava, je poloha $Y = 2X - n$, a tedy
+  $ P(Y = k) = binom(n, (n + k) \/ 2) (1 / 2)^n quad "pro" k in {-n, 2 - n, ..., n}. $
+]
+
+#karticka(id: "velicina-vs-rozdeleni", druh: "postup")[
+  Co je sympatetická magie (sympathetic magic)? Uveďte dva příklady.
+][
+  Záměna náhodné veličiny s jejím rozdělením (druh kategoriální chyby).
+  Rozdělení je „plán“, veličina „dům“ podle něj postavený.
+  - Pravděpodobnostní funkci $2X$ nedostaneme vynásobením $p_X$ dvěma (součet
+    by nebyl 1). Veličina $2X$ nabývá hodnot $2 x_j$ se stejnými
+    pravděpodobnostmi $p_j$: graf se roztáhne vodorovně, ne svisle.
+  - Mají-li $X$ a $Y$ stejné rozdělení, neplyne z toho $X = Y$ ani $X + Y = 2X$:
+    pro nezávislé $X, Y sim Bern(1/2)$ nabývá $X + Y$ hodnoty 1, ale $2X$ ne;
+    $X$ a $1 - X$ mají stejné rozdělení, a přitom se nikdy nerovnají.
 ]
 
 #karticka(id: "nezavislost-dvou-velicin", druh: "definice")[
@@ -231,8 +249,9 @@
   Nekonečně mnoho veličin je nezávislých, je-li nezávislá každá jejich konečná
   podmnožina.
 
-  Na rozdíl od jevů stačí jediná podmínka; z ní plyne nezávislost každé
-  podmnožiny veličin.
+  Na rozdíl od jevů stačí jedna rovnost, musí ale platit pro všechna
+  $x_1, ..., x_n$ (tj. nekonečně mnoho podmínek). Nezávislost každé podmnožiny
+  z ní plyne limitou $x_k -> oo$ pro vynechané veličiny.
 ]
 
 #karticka(id: "funkce-nezavislych-velicin", druh: "veta")[
@@ -275,15 +294,10 @@
   Náhodné veličiny $X$ a $Y$ jsou podmíněně nezávislé za podmínky veličiny $Z$,
   jestliže pro všechna $x, y in RR$ a všechna $z$ z nosiče $Z$ platí
   $ P(X <= x, Y <= y|Z = z) = P(X <= x|Z = z) P(Y <= y|Z = z). $
-]
 
-#karticka(id: "podminena-pmf-diskretni", druh: "definice")[
-  Definice podmíněné pravděpodobnostní funkce $X$ za podmínky $Z = z$
-][
-  Pro diskrétní $X$ a $Z$ je podmíněná pravděpodobnostní funkce (conditional PMF)
-  $X$ za podmínky $Z = z$ funkce
-  $ x |-> P(X = x|Z = z), $
-  definovaná pro $z$ z nosiče $Z$. Pro pevné $z$ je to pravděpodobnostní funkce.
+  Nezávislost neimplikuje podmíněnou nezávislost ani naopak. Příklady: hra
+  panna/orel (matching pennies) s $Z = X Y$ pro nezávislá znaménka $X, Y$;
+  dvě partie tenisu s neznámým z dvojčat různé síly.
 ]
 
 #karticka(id: "binomicke-za-podminky-souctu", druh: "veta")[
@@ -296,11 +310,12 @@
 ]
 
 #karticka(id: "hgeom-limita-bin", druh: "veta")[
-  Hypergeometrické rozdělení jako aproximace binomického (limita)
+  Binomické rozdělení jako limita hypergeometrického
 ][
   Je-li $X sim HGeom(w, b, n)$ a $N = w + b -> oo$ tak, že $p = w \/ (w + b)$
   zůstává pevné, konverguje pravděpodobnostní funkce $X$ k pravděpodobnostní
-  funkci $Bin(n, p)$.
+  funkci $Bin(n, p)$. Pro $N$ velké vůči $n$ lze tedy $HGeom(w, b, n)$
+  aproximovat rozdělením $Bin(n, w \/ (w + b))$.
 
   Intuice: v obrovské populaci se výběr bez vracení skoro neliší od výběru
   s vracením.
@@ -315,7 +330,9 @@
   value, expectation, mean) $X$
   $ Ev(X) = sum_(j = 1)^oo x_j P(X = x_j), $
   pokud řada konverguje absolutně (jinak střední hodnota neexistuje).
-  Ekvivalentně přes výsledky pokusu (oblázky) $Ev(X) = sum_s X(s) P({s})$.
+  Pro konečný nebo spočetný prostor elementárních jevů $S$ ekvivalentně
+  $Ev(X) = sum_(s in S) X(s) P({s})$, kde se sčítá přes jednotlivé výsledky $s$
+  (v knize „oblázky“).
 ]
 
 #karticka(id: "stredni-hodnota-zavisi-na-rozdeleni", druh: "tvrzeni")[
@@ -338,6 +355,18 @@
 ][
   Je-li $X >= Y$ s pravděpodobností 1, pak $Ev(X) >= Ev(Y)$, přičemž rovnost
   nastane, právě když $X = Y$ s pravděpodobností 1.
+]
+
+#karticka(id: "stredni-hodnota-bin-hgeom", druh: "tvrzeni")[
+  Střední hodnota binomického a hypergeometrického rozdělení (odvození pomocí
+  indikátorů)
+][
+  $ X sim Bin(n, p) => Ev(X) = n p, quad
+    X sim HGeom(w, b, n) => Ev(X) = (n w) / (w + b). $
+  Odvození: $X = I_1 + dots.c + I_n$, kde $I_j$ je indikátor úspěchu
+  (bílé koule) v $j$-tém tahu. Ze symetrie je $Ev(I_j) = p$, resp.
+  $w \/ (w + b)$, a sečte se podle linearity. U hypergeometrického jsou
+  indikátory závislé, linearita ale platí i tak.
 ]
 
 #karticka(id: "pribeh-geometrickeho-rozdeleni", druh: "definice")[
@@ -367,7 +396,7 @@
   pokusů *včetně* prvního úspěchu $Y$ rozdělení prvního úspěchu,
   $Y sim FS(p)$:
   $ P(Y = k) = q^(k - 1) p, quad k = 1, 2, ... $
-  Platí $Y - 1 sim Geom(p)$, $Ev(Y) = 1/p$.
+  Platí $Y - 1 sim Geom(p)$ a naopak $X sim Geom(p) => X + 1 sim FS(p)$.
 ]
 
 #karticka(id: "stredni-hodnota-geometrickeho", druh: "tvrzeni")[
@@ -399,6 +428,18 @@
   Proto $Ev(X) = r q \/ p$.
 ]
 
+#karticka(id: "sberatel-kuponu", druh: "tvrzeni")[
+  Úloha sběratele kupónů (coupon collector): střední počet kupónů do úplné sady
+][
+  Existuje $n$ druhů kupónů, každý získaný kupón je nezávisle a se stejnou
+  pravděpodobností libovolného druhu. Pro počet $N$ kupónů potřebných
+  k úplné sadě platí
+  $ Ev(N) = n sum_(j = 1)^n 1 / j approx n (ln n + 0.577). $
+  Odvození: $N = N_1 + dots.c + N_n$, kde $N_j$ je počet dalších kupónů do
+  $j$-tého nového druhu; $N_j sim FS((n - j + 1) \/ n)$, tedy
+  $Ev(N_j) = n \/ (n - j + 1)$, a sečte se podle linearity.
+]
+
 #karticka(id: "vlastnosti-indikatoru", druh: "veta")[
   Vlastnosti indikátorů
 ][
@@ -414,6 +455,19 @@
 ][
   Pro každý jev $A$ platí (fundamental bridge)
   $ P(A) = Ev(I_A). $
+]
+
+#karticka(id: "booleova-nerovnost", druh: "veta")[
+  Booleova (Bonferroniho) nerovnost a její důkaz pomocí indikátorů
+][
+  Pro libovolné jevy $A_1, ..., A_n$ platí (Boole's inequality)
+  $ P(A_1 union dots.c union A_n) <= P(A_1) + dots.c + P(A_n). $
+  Důkaz: $I(A_1 union dots.c union A_n) <= I(A_1) + dots.c + I(A_n)$; vezmeme
+  střední hodnotu obou stran a použijeme linearitu a základní most.
+
+  Stejně lze dokázat princip inkluze a exkluze: roznásobit
+  $ 1 - I(A_1 union dots.c union A_n) = (1 - I(A_1)) dots.c (1 - I(A_n)) $
+  a vzít střední hodnotu.
 ]
 
 #karticka(id: "indikatory-a-linearita", druh: "postup")[
@@ -451,6 +505,9 @@
   Prohodit $Ev$ a $g$, tj. psát $Ev(g(X)) = g(Ev(X))$. Pro nelineární $g$ to
   obecně neplatí (například $Ev(X^2) != (Ev X)^2$, $Ev(1\/X) != 1 \/ Ev(X)$).
   Správně se použije LOTUS. Rovnost platí pro lineární $g(x) = a x + b$.
+
+  Svatopetrohradský paradox (St. Petersburg paradox): pro počet hodů do prvního
+  orla $N sim FS(1/2)$ je výhra $2^N$ a $Ev(2^N) = oo$, ale $2^(Ev N) = 4$.
 ]
 
 #karticka(id: "rozptyl", druh: "definice")[
@@ -466,7 +523,7 @@
 ][
   Pro každou náhodnou veličinu $X$ platí
   $ Var(X) = Ev(X^2) - (Ev X)^2. $
-  Důkaz: roznásobit $(X - mu)^2$ a použít linearitu.
+  Důkaz: roznásobit $(X - mu)^2$, kde $mu = Ev X$, a použít linearitu.
 ]
 
 #karticka(id: "vlastnosti-rozptylu", druh: "tvrzeni")[
@@ -498,8 +555,8 @@
   $X = sum_(j = 1)^n I(A_j)$ má přibližně rozdělení $Pois(lambda)$,
   $lambda = sum_(j = 1)^n p_j$ (Poisson paradigm, law of rare events).
 
-  Pravděpodobnosti $p_j$ nemusí být stejné. Použití: například
-  $P("žádná shoda narozenin") approx e^(-binom(k, 2) \/ 365)$.
+  Pravděpodobnosti $p_j$ nemusí být stejné. Použití: například pro $k$ lidí
+  $ P("žádná shoda narozenin") approx exp(-binom(k, 2) \/ 365). $
 ]
 
 #karticka(id: "soucet-poissonovych", druh: "veta")[
@@ -551,5 +608,6 @@
   Hledat veličiny nebo jevy, které jsou ze symetrie stejně rozdělené, například
   „$j$-tá karta je eso“ má pro každé $j$ stejnou pravděpodobnost $4/52$, nebo
   $Ev(X_1 \/ (X_1 + dots.c + X_n)) = 1/n$ pro i.i.d. kladné $X_j$ (součet přes
-  $j$ je 1). Pak stačí spočítat jeden případ a vynásobit počtem.
+  $j$ je 1). Pak stačí spočítat jeden případ a vynásobit počtem případů,
+  případně využít, že součet všech případů je známý.
 ]
