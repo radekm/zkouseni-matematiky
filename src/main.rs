@@ -10,7 +10,7 @@ const KARTICKY_SOURCE: &str = include_str!("karticky.typ");
 // Adresář s balíčky, relativně k aktuálnímu pracovnímu adresáři.
 const DECKS_DIR: &str = "balicky";
 
-const CARD_KINDS: [&str; 5] = ["definice", "veta", "lemma", "tvrzeni", "dusledek"];
+const CARD_KINDS: [&str; 6] = ["definice", "veta", "lemma", "tvrzeni", "dusledek", "postup"];
 
 // Adresář s výsledky učení, relativně k aktuálnímu pracovnímu adresáři.
 const RESULTS_DIR: &str = "vysledky";

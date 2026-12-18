@@ -99,6 +99,8 @@ Povinný druh kartičky. Povolené hodnoty:
 - `lemma`
 - `tvrzeni`
 - `dusledek`
+- `postup` (jak postupovat při řešení určitého typu úloh, například „Jak spočítat
+  střední hodnotu počtu výskytů?“)
 
 Druh slouží například k tomu, aby šlo zkoušet jen definice.
 
